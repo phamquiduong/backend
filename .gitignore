@@ -1,5 +1,8 @@
 .env
 
+# Python
+__pycache__/
+
 # Docker data
 /docker/postgresql/
 /docker/redis/

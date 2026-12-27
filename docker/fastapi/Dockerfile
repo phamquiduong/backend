@@ -18,4 +18,4 @@ COPY /src /src
 EXPOSE 8000
 
 # Run the application using Gunicorn
-ENTRYPOINT ["uv", "run", "--no-sync", "gunicorn", "main:app", "--worker-class", "asgi", "--bind", "0.0.0.0:8000"]
+ENTRYPOINT [ "uv", "run", "--no-sync", "gunicorn", "main:app", "--worker-class", "asgi", "--bind", "0.0.0.0:8000" ]
