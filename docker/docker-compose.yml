@@ -1,0 +1,9 @@
+services:
+  fastapi:
+    build:
+      context: ..
+      dockerfile: docker/fastapi/Dockerfile
+    ports:
+      - ${FASTAPI_PORT}:8000
+    command: [ "--reload" ]
+    restart: always
