@@ -19,3 +19,12 @@ services:
     volumes:
       - ./postgresql:/var/lib/postgresql
     restart: always
+
+  redis:
+    image: redis:8
+    ports:
+      - ${REDIS_PORT}:6379
+    volumes:
+      - ./redis:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASS}
+    restart: always

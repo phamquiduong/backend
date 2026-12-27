@@ -2,3 +2,4 @@
 
 # Docker data
 /docker/postgresql/
+/docker/redis/
