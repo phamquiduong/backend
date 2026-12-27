@@ -7,3 +7,15 @@ services:
       - ${FASTAPI_PORT}:8000
     command: [ "--reload" ]
     restart: always
+
+  postgresql:
+    image: postgres:19
+    ports:
+      - ${PG_PORT}:5432
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASS}
+      POSTGRES_DB: ${PG_DB}
+    volumes:
+      - ./postgresql:/var/lib/postgresql
+    restart: always
