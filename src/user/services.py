@@ -1,3 +1,6 @@
+from uuid import UUID
+
+from fastapi import HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from common.models import User
@@ -18,4 +21,10 @@ class UserService:
         await self.session.commit()
         await self.session.refresh(user)
 
+        return user
+
+    async def get_by_id(self, user_id: UUID) -> User:
+        user = await self.session.get(User, user_id)
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         return user
