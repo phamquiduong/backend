@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import Depends
 from redis.asyncio import Redis
 
-from common.config import REDIS_URL
+from config import REDIS_URL
 
 
 async def get_redis() -> AsyncGenerator[Redis]:

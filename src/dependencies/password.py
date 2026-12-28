@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from common.services.password import PasswordService
+from services.password import PasswordService
 
 
 async def get_password_service() -> AsyncGenerator[PasswordService]:

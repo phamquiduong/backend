@@ -3,8 +3,8 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from common.dependencies import PasswordServiceDep, SessionDep
-from user.services import UserService
+from apps.user.services import UserService
+from dependencies import PasswordServiceDep, SessionDep
 
 
 async def get_user_service(session: SessionDep, password_service: PasswordServiceDep) -> AsyncGenerator[UserService]:

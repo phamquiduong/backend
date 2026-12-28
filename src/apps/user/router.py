@@ -2,8 +2,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from user.depends import UserServiceDep
-from user.schemas import UserCreateWithPassword, UserPublic
+from apps.user.depends import UserServiceDep
+from apps.user.schemas import UserCreateWithPassword, UserPublic
 
 router = APIRouter(prefix="/users", tags=["User"])
 
