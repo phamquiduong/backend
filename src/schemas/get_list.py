@@ -48,11 +48,8 @@ class GetListRequest(BaseModel):
         # Select all from model
         stmt = select(model) if stmt is None else stmt
 
-        # Get model fields
-        request_queries = list(type(self).model_fields)
-
         # Apply filter
-        stmt = self._handle_filter(model, stmt, request_queries)
+        stmt = self._handle_filter(model, stmt)
 
         # Apply sort
         stmt = self._handle_sort(model, stmt)
@@ -60,9 +57,10 @@ class GetListRequest(BaseModel):
         # Apply limit offset
         return stmt.limit(self.limit).offset(self.offset)
 
-    def _handle_filter(
-        self, model: type[TModel], stmt: SelectOfScalar[TModel], request_queries: list[str]
-    ) -> SelectOfScalar[TModel]:
+    def _handle_filter(self, model: type[TModel], stmt: SelectOfScalar[TModel]) -> SelectOfScalar[TModel]:
+        # Get model fields
+        request_queries = list(type(self).model_fields)
+
         for query in request_queries:
             value = getattr(self, query, None)
 
