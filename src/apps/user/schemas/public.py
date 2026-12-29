@@ -3,7 +3,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from fields import EmailField, GoogleIDField, PhoneNumberField, UsernameField
+from fields.email import EmailField
+from fields.google_id import GoogleIDField
+from fields.phone_number import PhoneNumberField
+from fields.username import UsernameField
 
 
 class UserPublic(BaseModel):

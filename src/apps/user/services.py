@@ -5,10 +5,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from apps.user.schemas import UserCreateWithPassword
+from apps.user.schemas.create import UserCreateWithPassword
 from apps.user.schemas.list import GetListUser
-from models import User
-from services import PasswordService
+from models.user import User
+from services.password import PasswordService
 
 
 class UserService:

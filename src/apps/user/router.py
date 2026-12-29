@@ -3,17 +3,15 @@ from uuid import UUID
 from fastapi import APIRouter, status
 
 from apps.user.depends import UserServiceDep
-from apps.user.schemas import UserCreateWithPassword, UserPublic
+from apps.user.schemas.create import UserCreateWithPassword
 from apps.user.schemas.list import GetListUserDep, ListUserResponse
+from apps.user.schemas.public import UserPublic
 
 router = APIRouter(prefix="/users", tags=["User"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def register_user_with_password(
-    user_create: UserCreateWithPassword,
-    user_service: UserServiceDep,
-) -> UserPublic:
+async def register_user_with_password(user_create: UserCreateWithPassword, user_service: UserServiceDep) -> UserPublic:
     user = await user_service.create_with_password(user_create)
     return UserPublic.model_validate(user.model_dump())
 

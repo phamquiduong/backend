@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
-from fields import PasswordField, UsernameField
+from fields.password import PasswordField
+from fields.username import UsernameField
 
 
 class UserCreateWithPassword(BaseModel):
