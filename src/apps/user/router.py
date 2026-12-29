@@ -4,6 +4,7 @@ from fastapi import APIRouter, status
 
 from apps.user.depends import UserServiceDep
 from apps.user.schemas import UserCreateWithPassword, UserPublic
+from apps.user.schemas.list import GetListUserDep, ListUserResponse
 
 router = APIRouter(prefix="/users", tags=["User"])
 
@@ -17,7 +18,20 @@ async def register_user_with_password(
     return UserPublic.model_validate(user.model_dump())
 
 
+@router.get("")
+async def get_list_users(get_list_user: GetListUserDep, user_service: UserServiceDep) -> ListUserResponse:
+    users = await user_service.get_list(get_list_user)
+    total = await user_service.count()
+
+    return ListUserResponse(
+        data=[UserPublic.model_validate(user.model_dump()) for user in users],
+        page_size=get_list_user.page_size,
+        page_number=get_list_user.page_number,
+        total_items=total,
+    )
+
+
 @router.get("/{user_id}")
-async def get_list_users(user_id: UUID, user_service: UserServiceDep) -> UserPublic:
+async def get_user_by_id(user_id: UUID, user_service: UserServiceDep) -> UserPublic:
     user = await user_service.get_by_id(user_id)
     return UserPublic.model_validate(user.model_dump())

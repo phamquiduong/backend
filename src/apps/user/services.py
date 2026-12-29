@@ -2,9 +2,11 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from apps.user.schemas import UserCreateWithPassword
+from apps.user.schemas.list import GetListUser
 from models import User
 from services import PasswordService
 
@@ -34,3 +36,12 @@ class UserService:
         if user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         return user
+
+    async def get_list(self, get_list: GetListUser) -> list[User]:
+        stmt = get_list.apply_stmt(User)
+        result = await self.session.exec(stmt)
+        return list(result.all())
+
+    async def count(self) -> int:
+        result = await self.session.exec(select(func.count()).select_from(User))
+        return result.one()

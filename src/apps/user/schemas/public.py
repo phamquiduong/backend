@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from fields import EmailField, GoogleIDField, PhoneNumberField, UsernameField
 
@@ -27,9 +27,9 @@ class UserPublic(BaseModel):
     is_active: bool
 
     # Personal info
-    first_name: str | None
-    middle_name: str | None
-    last_name: str | None
+    first_name: str | None = Field(examples=["A"])
+    middle_name: str | None = Field(examples=["Van"])
+    last_name: str | None = Field(examples=["Nguyen"])
 
     # Tracking
     last_password_change: datetime
