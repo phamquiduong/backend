@@ -109,30 +109,32 @@ class GetListRequest(BaseModel):
     def _handle_sort(self, model: type[TModel], stmt: SelectOfScalar[TModel]) -> SelectOfScalar[TModel]:
         sort_value: str | None = getattr(self, "sort", None)
 
-        if sort_value:
-            _sort_value = sort_value.split("__")
+        if not sort_value:
+            return stmt
 
-            try:
-                field = getattr(model, _sort_value[0])
-            except AttributeError:
+        _sort_value = sort_value.split("__")
+
+        try:
+            field = getattr(model, _sort_value[0])
+        except AttributeError:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Sort field not allowed: {sort_value}",
+            )
+
+        # Default direction is asc
+        direction = _sort_value[1] if len(_sort_value) > 1 else "asc"
+
+        match direction:
+            case "asc":
+                stmt = stmt.order_by(field.asc())
+            case "desc":
+                stmt = stmt.order_by(field.desc())
+            case _:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail=f"Sort field not allowed: {sort_value}",
+                    detail=f"Sort direction not allowed: {sort_value}",
                 )
-
-            # Default direction is asc
-            direction = _sort_value[1] if len(_sort_value) > 1 else "asc"
-
-            match direction:
-                case "asc":
-                    stmt = stmt.order_by(field.asc())
-                case "desc":
-                    stmt = stmt.order_by(field.desc())
-                case _:
-                    raise HTTPException(
-                        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                        detail=f"Sort direction not allowed: {sort_value}",
-                    )
 
         return stmt
 
