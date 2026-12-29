@@ -6,18 +6,21 @@ from pydantic.functional_validators import AfterValidator, BeforeValidator
 from pydantic_core import PydanticCustomError
 
 PHONE_NUMBER_REGEX = r"^\+[1-9]\d{1,14}$"
+DEFAULT_COUNTRY_CODE = "+84"
 
 
 def normalize_phone_number(v: str) -> str:
-    v = v.strip()
+    v = re.sub(r"[\s\-().]", "", v.strip())
 
-    if v.startswith("0"):
-        return "+84" + v[1:]
-
-    if v.startswith("+84"):
+    if v.startswith("+"):  # Keep international E.164 numbers as-is
         return v
 
-    return "+84" + v
+    # Convert local Vietnamese format (e.g., 0912...) to default country code
+    if v.startswith("0"):
+        return DEFAULT_COUNTRY_CODE + v[1:]
+
+    # Prepend default country code for bare local digits
+    return DEFAULT_COUNTRY_CODE + v
 
 
 def validate_phone_number(v: str) -> str:
@@ -32,8 +35,8 @@ PhoneNumberField = Annotated[
     str,
     Field(
         title="Phone number",
-        description="Vietnamese phone number in international format (+84).",
-        examples=["+84912345678"],
+        description=f"Phone number in international E.164 format (defaults to {DEFAULT_COUNTRY_CODE} for local numbers).",
+        examples=["+84912345678", "+14155552671"],
         json_schema_extra={
             "format": "tel",
         },

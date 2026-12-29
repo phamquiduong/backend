@@ -45,11 +45,19 @@ class GetListRequest(BaseModel):
         return (self.page_number - 1) * self.page_size
 
     def apply_stmt(self, model: type[TModel], stmt: SelectOfScalar[TModel] | None = None) -> SelectOfScalar[TModel]:
+        # Select all from model
         stmt = select(model) if stmt is None else stmt
+
+        # Get model fields
         request_queries = list(type(self).model_fields)
 
+        # Apply filter
         stmt = self._handle_filter(model, stmt, request_queries)
+
+        # Apple sort
         stmt = self._handle_sort(model, stmt)
+
+        # Apple limit offset
         return stmt.limit(self.limit).offset(self.offset)
 
     def _handle_filter(
@@ -57,10 +65,13 @@ class GetListRequest(BaseModel):
     ) -> SelectOfScalar[TModel]:
         for query in request_queries:
             value = getattr(self, query, None)
+
+            # Ignore special key and not set value
             if query in self.not_filter_key or value is None:
                 continue
 
             _query = query.split("__")
+
             try:
                 field = getattr(model, _query[0])
             except AttributeError:
@@ -68,6 +79,7 @@ class GetListRequest(BaseModel):
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Query field not allowed: {query}"
                 )
 
+            # Default operator is equal
             operator = _query[1] if len(_query) > 1 else "eq"
 
             match operator:
@@ -96,8 +108,10 @@ class GetListRequest(BaseModel):
 
     def _handle_sort(self, model: type[TModel], stmt: SelectOfScalar[TModel]) -> SelectOfScalar[TModel]:
         sort_value: str | None = getattr(self, "sort", None)
+
         if sort_value:
             _sort_value = sort_value.split("__")
+
             try:
                 field = getattr(model, _sort_value[0])
             except AttributeError:
@@ -106,7 +120,9 @@ class GetListRequest(BaseModel):
                     detail=f"Sort field not allowed: {sort_value}",
                 )
 
+            # Default direction is asc
             direction = _sort_value[1] if len(_sort_value) > 1 else "asc"
+
             match direction:
                 case "asc":
                     stmt = stmt.order_by(field.asc())
@@ -117,6 +133,7 @@ class GetListRequest(BaseModel):
                         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                         detail=f"Sort direction not allowed: {sort_value}",
                     )
+
         return stmt
 
 

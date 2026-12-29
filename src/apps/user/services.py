@@ -17,17 +17,18 @@ class UserService:
         self.password_service = password_service
 
     async def create_with_password(self, user_create_with_password: UserCreateWithPassword) -> User:
+        # Hash the password before save
         password_hashed = self.password_service.hash(user_create_with_password.password)
-        user = User(username=user_create_with_password.username, password=password_hashed)
 
         try:
+            user = User(username=user_create_with_password.username, password=password_hashed)
             self.session.add(user)
             await self.session.commit()
+            await self.session.refresh(user)
         except IntegrityError as exc:
+            # Handle username unique constraint
             if exc.orig.diag.constraint_name == "users_username_key":  # type:ignore
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already exists")
-
-        await self.session.refresh(user)
 
         return user
 

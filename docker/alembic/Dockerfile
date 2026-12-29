@@ -12,3 +12,4 @@ COPY /migration /migration
 
 # Run the application using Gunicorn
 ENTRYPOINT [ "alembic" ]
+CMD [ "upgrade", "head" ]

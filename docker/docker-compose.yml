@@ -14,7 +14,7 @@ services:
       DB_NAME: ${POSTGRES_DB}
       # Redis
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
-    command: [ "--reload" ]
+    command: [ "--reload" ] # Add reload in develop mode
     volumes:
       - ../src:/src
     restart: always
