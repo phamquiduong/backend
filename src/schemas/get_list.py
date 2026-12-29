@@ -54,10 +54,10 @@ class GetListRequest(BaseModel):
         # Apply filter
         stmt = self._handle_filter(model, stmt, request_queries)
 
-        # Apple sort
+        # Apply sort
         stmt = self._handle_sort(model, stmt)
 
-        # Apple limit offset
+        # Apply limit offset
         return stmt.limit(self.limit).offset(self.offset)
 
     def _handle_filter(
