@@ -9,11 +9,13 @@ from apps.user.error import ErrorCode, UserExc
 from apps.user.schemas.create import UserRegisterWithPassword
 from apps.user.schemas.list import GetListUserDep, ListUserResponse
 from apps.user.schemas.public import UserPublic
+from decorators.protect_response import protect_response
 
 router = APIRouter(prefix="/users", tags=["User"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
+@protect_response(UserExc(status=status.HTTP_400_BAD_REQUEST, code=ErrorCode.REGISTER_FAILED, msg="Register failed"))
 async def register_user_with_password(request: UserRegisterWithPassword, user_service: UserServiceDep) -> UserPublic:
     try:
         user = await user_service.create_with_password(username=request.username, password=request.password)

@@ -6,9 +6,14 @@ from apps.auth.schemas.auth import AuthResponse, OAuth2PasswordRequestFormDep, O
 from apps.auth.schemas.login_with_password import LoginWithPassword
 from apps.user.depends import UserServiceDep
 from apps.user.services import UserService
+from decorators.protect_response import protect_response
 from models.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+login_failed_exc = AuthExc(
+    status=status.HTTP_400_BAD_REQUEST, code=ErrorCode.LOGIN_FAILED, msg="Incorrect username or password"
+)
 
 
 async def auth_user(user_service: UserService, username: str, password: str) -> User:
@@ -34,6 +39,7 @@ async def auth_user(user_service: UserService, username: str, password: str) -> 
 
 
 @router.post("/login")
+@protect_response(login_failed_exc)
 async def login_with_password(
     request: LoginWithPassword, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> AuthResponse:
@@ -42,6 +48,7 @@ async def login_with_password(
 
 
 @router.post("/token", include_in_schema=False)
+@protect_response(login_failed_exc)
 async def oauth2_password_login(
     form_data: OAuth2PasswordRequestFormDep, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> OAuth2PasswordResponse:
