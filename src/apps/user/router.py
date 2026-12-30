@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
+from apps.auth.depends.auth_user import AuthUserDep
 from apps.user.depends import UserServiceDep
 from apps.user.schemas.create import UserCreateWithPassword
 from apps.user.schemas.list import GetListUserDep, ListUserResponse
@@ -27,6 +28,11 @@ async def get_list_users(get_list_user: GetListUserDep, user_service: UserServic
         page_number=get_list_user.page_number,
         total_items=total,
     )
+
+
+@router.get("/me")
+async def get_auth_user(auth_user: AuthUserDep) -> UserPublic:
+    return UserPublic.model_validate(auth_user.model_dump())
 
 
 @router.get("/{user_id}")
