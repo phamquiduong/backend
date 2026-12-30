@@ -1,9 +1,13 @@
+import jwt
+import pydantic
 from fastapi import APIRouter, status
 
+from apps.auth.consts.token_type import TokenType
 from apps.auth.depends.token_service import TokenServiceDep
 from apps.auth.error import AuthExc, ErrorCode
 from apps.auth.schemas.auth import AuthResponse, OAuth2PasswordRequestFormDep, OAuth2PasswordResponse
 from apps.auth.schemas.login_with_password import LoginWithPassword
+from apps.auth.schemas.renew_token import RenewToken
 from apps.user.depends import UserServiceDep
 from apps.user.services import UserService
 from decorators.protect_response import protect_response
@@ -54,3 +58,50 @@ async def oauth2_password_login(
 ) -> OAuth2PasswordResponse:
     user = await auth_user(user_service, username=form_data.username, password=form_data.password)
     return token_service.get_oauth2_response(user)
+
+
+@router.post("/refresh")
+async def renew_token(request: RenewToken, token_service: TokenServiceDep, user_service: UserServiceDep):
+    try:
+        refresh_payload = token_service.decode_refresh_token(request.refresh_token)
+    except jwt.ExpiredSignatureError:
+        raise AuthExc(
+            status=status.HTTP_401_UNAUTHORIZED,
+            code=ErrorCode.REFRESH_TOKEN_EXPIRED,
+            msg="Token has expired",
+            fields={"refresh_token": "Token has expired"},
+        )
+    except jwt.InvalidSignatureError:
+        raise AuthExc(
+            status=status.HTTP_401_UNAUTHORIZED,
+            code=ErrorCode.REFRESH_SIGNAL_INVALID,
+            msg="Invalid token signature",
+            fields={"refresh_token": "Invalid token signature"},
+        )
+    except jwt.InvalidTokenError, pydantic.ValidationError:
+        raise AuthExc(
+            status=status.HTTP_401_UNAUTHORIZED,
+            code=ErrorCode.REFRESH_INVALID,
+            msg="Invalid token",
+            fields={"refresh_token": "Invalid token"},
+        )
+
+    if refresh_payload.type != TokenType.REFRESH:
+        raise AuthExc(
+            status=status.HTTP_401_UNAUTHORIZED,
+            code=ErrorCode.REFRESH_TYPE_REQUIRED,
+            msg="Required refresh token",
+            fields={"refresh_token": "Invalid token"},
+        )
+
+    user = await user_service.get_by_id(refresh_payload.sub)
+
+    if not user:
+        raise AuthExc(
+            status=status.HTTP_404_NOT_FOUND,
+            code=ErrorCode.USER_ID_NOT_FOUND,
+            msg="User not found",
+            fields={"refresh_token": "User id not found"},
+        )
+
+    return token_service.create_auth_response(user)

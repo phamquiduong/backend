@@ -27,6 +27,10 @@ class TokenService:
     def create_refresh_token(self, payload: RefreshTokenPayload) -> str:
         return self.token_service.generate(payload.model_dump())
 
+    def decode_refresh_token(self, token: str) -> RefreshTokenPayload:
+        payload = self.token_service.decode(token)
+        return RefreshTokenPayload.model_validate(payload)
+
     # Token response
     def create_auth_response(self, user: User) -> AuthResponse:
         access_payload = self.create_access_payload(user)
