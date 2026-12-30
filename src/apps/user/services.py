@@ -38,6 +38,13 @@ class UserService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         return user
 
+    async def get_by_username(self, username: str) -> User:
+        result = await self.session.exec(select(User).where(User.username == username))
+        user = result.first()
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        return user
+
     async def get_list(self, get_list: GetListUser) -> list[User]:
         stmt = get_list.apply_stmt(User)
         result = await self.session.exec(stmt)
@@ -46,3 +53,11 @@ class UserService:
     async def count(self) -> int:
         result = await self.session.exec(select(func.count()).select_from(User))
         return result.one()
+
+    async def auth_with_password(self, username: str, password: str) -> User:
+        user = await self.get_by_username(username)
+
+        if not user.password or not self.password_service.verify(password, user.password):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Password is incorrect")
+
+        return user

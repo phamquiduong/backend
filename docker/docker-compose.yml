@@ -14,6 +14,8 @@ services:
       DB_NAME: ${POSTGRES_DB}
       # Redis
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      # JWT
+      SECRET_KEY: ${SECRET_KEY}
     command: [ "--reload" ] # Add reload in develop mode
     volumes:
       - ../src:/src

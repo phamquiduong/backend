@@ -1,13 +1,11 @@
-import uuid
 from datetime import UTC, datetime
-from uuid import UUID
 
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field
+
+from models.base import TimestampMixin, UUIDPrimaryMixin
 
 
-class User(SQLModel, table=True):
-    id: UUID = Field(default_factory=uuid.uuid7, primary_key=True)
-
+class User(UUIDPrimaryMixin, TimestampMixin, table=True):
     # Username
     username: str = Field(max_length=255, unique=True)
     password: str | None = Field(max_length=128, default=None)
@@ -33,8 +31,6 @@ class User(SQLModel, table=True):
 
     # Tracking
     last_password_change: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     # Metadata
     __tablename__: str = "users"

@@ -9,10 +9,7 @@ from dependencies.password import PasswordServiceDep
 
 
 async def get_user_service(session: SessionDep, password_service: PasswordServiceDep) -> AsyncGenerator[UserService]:
-    yield UserService(
-        session=session,
-        password_service=password_service,
-    )
+    yield UserService(session, password_service)
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]

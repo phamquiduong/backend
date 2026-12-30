@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from sqlalchemy import URL
 
@@ -14,3 +15,9 @@ DB_URL = URL.create(
 
 # Redis
 REDIS_URL = os.environ["REDIS_URL"]
+
+# JWT
+SECRET_KEY = os.environ["SECRET_KEY"]
+ALGORITHM = "HS256"
+ACCESS_EXP = timedelta(minutes=15)
+REFRESH_EXP = timedelta(days=7)
