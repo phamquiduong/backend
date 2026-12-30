@@ -4,6 +4,6 @@ from fields.password import PasswordField
 from fields.username import UsernameField
 
 
-class UserCreateWithPassword(BaseModel):
+class UserRegisterWithPassword(BaseModel):
     username: UsernameField
     password: PasswordField

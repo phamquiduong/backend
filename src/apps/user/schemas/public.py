@@ -7,6 +7,7 @@ from fields.email import EmailField
 from fields.google_id import GoogleIDField
 from fields.phone_number import PhoneNumberField
 from fields.username import UsernameField
+from models.user import User
 
 
 class UserPublic(BaseModel):
@@ -38,3 +39,7 @@ class UserPublic(BaseModel):
     last_password_change: datetime
     created_at: datetime
     updated_at: datetime
+
+    @classmethod
+    def from_model(cls, user: User):
+        return cls.model_validate(user.model_dump())

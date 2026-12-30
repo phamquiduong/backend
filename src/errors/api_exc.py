@@ -1,7 +1,5 @@
 from fastapi import HTTPException
 
-from schemas.error import FieldError
-
 
 class APIException(HTTPException):
     app: str = "UNKNOWN"
@@ -12,11 +10,11 @@ class APIException(HTTPException):
         code: str,
         msg: str,
         headers: dict[str, str] | None = None,
-        fields: list[FieldError] | None = None,
+        fields: dict[str, str] | None = None,
     ) -> None:
         super().__init__(status_code=status, detail=msg, headers=headers)
-        self.code = f"{self.app}_{self.status_code}_{code}"
+        self.code = f"{self.app}-{self.status_code}-{code}"
         self.fields = fields
 
     def __str__(self) -> str:
-        return f"<{self.status_code}-{self.code}-{self.detail}>"
+        return f"{self.code}: {self.detail}"

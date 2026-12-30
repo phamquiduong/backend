@@ -6,7 +6,7 @@ from uuid import UUID
 import jwt
 
 
-class TokenService:
+class JWTService:
     class Encoder(json.JSONEncoder):
         def default(self, obj):
             if isinstance(obj, UUID):

@@ -1,24 +1,49 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
-from apps.auth.depends.auth_service import AuthServiceDep
+from apps.auth.depends.token_service import TokenServiceDep
+from apps.auth.error import AuthExc, ErrorCode
 from apps.auth.schemas.auth import AuthResponse, OAuth2PasswordRequestFormDep, OAuth2PasswordResponse
 from apps.auth.schemas.login_with_password import LoginWithPassword
 from apps.user.depends import UserServiceDep
+from apps.user.services import UserService
+from models.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+async def auth_user(user_service: UserService, username: str, password: str) -> User:
+    user = await user_service.get_by_username(username)
+
+    if not user:
+        raise AuthExc(
+            status=status.HTTP_404_NOT_FOUND,
+            code=ErrorCode.USERNAME_NOT_FOUND,
+            msg="User not found",
+            fields={"username": "Username not found"},
+        )
+
+    if not user_service.verify_password(user, password=password):
+        raise AuthExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.PASSWORD_INCORRECT,
+            msg="Password is incorrect",
+            fields={"password": "Password is incorrect"},
+        )
+
+    return user
+
+
 @router.post("/login")
 async def login_with_password(
-    request: LoginWithPassword, user_service: UserServiceDep, auth_service: AuthServiceDep
+    request: LoginWithPassword, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> AuthResponse:
-    user = await user_service.auth_with_password(username=request.username, password=request.password)
-    return auth_service.create_auth_response(user)
+    user = await auth_user(user_service, username=request.username, password=request.password)
+    return token_service.create_auth_response(user)
 
 
 @router.post("/token", include_in_schema=False)
 async def oauth2_password_login(
-    form_data: OAuth2PasswordRequestFormDep, user_service: UserServiceDep, auth_service: AuthServiceDep
+    form_data: OAuth2PasswordRequestFormDep, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> OAuth2PasswordResponse:
-    user = await user_service.auth_with_password(username=form_data.username, password=form_data.password)
-    return auth_service.get_oauth2_response(user)
+    user = await auth_user(user_service, username=form_data.username, password=form_data.password)
+    return token_service.get_oauth2_response(user)
