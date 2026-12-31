@@ -1,3 +1,5 @@
+[![Testing](https://github.com/phamquiduong/backend/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/phamquiduong/backend/actions/workflows/test.yml)
+
 > Run server
 >
 > ```bash
