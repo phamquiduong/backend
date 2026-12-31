@@ -1,5 +1,6 @@
+import secrets
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from redis.asyncio import Redis
 
@@ -64,3 +65,17 @@ class TokenService:
     async def is_revoked(self, jti: uuid.UUID) -> bool:
         value = await self.redis.get(self.revoke_key(jti))
         return value is not None
+
+    # Onetime login token
+    @staticmethod
+    def onetime_key(token_hash: str) -> str:
+        return f"auth:grants:{token_hash}"
+
+    async def set_onetime(self, user: User) -> str:
+        token_hash = secrets.token_urlsafe(32)
+        await self.redis.set(self.onetime_key(token_hash), user.id.bytes, ex=timedelta(minutes=5))
+        return token_hash
+
+    async def get_onetime(self, token_hash: str) -> uuid.UUID | None:
+        value = self.redis.get(self.onetime_key(token_hash))
+        return uuid.UUID(bytes=value) if isinstance(value, bytes) else None

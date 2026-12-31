@@ -1,3 +1,4 @@
+import uuid
 from uuid import UUID
 
 from sqlmodel import func, select
@@ -18,9 +19,9 @@ class UserService:
         password_hashed = self.password_service.hash(password)
 
         user = User(username=username, password=password_hashed)
+
         self.session.add(user)
         await self.session.commit()
-        await self.session.refresh(user)
 
         return user
 
@@ -42,3 +43,15 @@ class UserService:
 
     def verify_password(self, user: User, password: str) -> bool:
         return (user.password is not None) and self.password_service.verify(password, user.password)
+
+    async def change_password(self, user: User, new_password: str) -> User:
+        # Hash the password before save
+        user.password = self.password_service.hash(new_password)
+
+        # Update version to revoked all tokens
+        user.version = uuid.uuid4()
+
+        self.session.add(user)
+        await self.session.commit()
+
+        return user

@@ -7,6 +7,8 @@ from pydantic import BaseModel
 
 from errors.api_exc import APIException
 
+all_key: set[str] = {"body", "query", "path", "header", "cookie"}
+
 
 class FieldError(BaseModel):
     name: str
@@ -23,7 +25,7 @@ class ErrorResponse(BaseModel):
     @classmethod
     def from_request_validation_error(cls, exc: RequestValidationError):
         fields = [
-            FieldError(name=error["loc"][-1] if isinstance(error["loc"][-1], str) else "__all__", message=error["msg"])
+            FieldError(name=error["loc"][0] if error["loc"][0] not in all_key else "__all__", message=error["msg"])
             for error in exc.errors()
         ]
         return ErrorResponse(

@@ -4,10 +4,13 @@ from fastapi import APIRouter, status
 from sqlalchemy.exc import IntegrityError
 
 from apps.auth.depends.auth_user import AuthUserDep
+from apps.auth.depends.token_service import TokenServiceDep
 from apps.user.depends import UserServiceDep
 from apps.user.error import ErrorCode, UserExc
+from apps.user.schemas.change_password import ChangePassword
 from apps.user.schemas.create import UserRegisterWithPassword
 from apps.user.schemas.list import GetListUserDep, ListUserResponse
+from apps.user.schemas.onetime import OneTimeResponse
 from apps.user.schemas.public import UserPublic
 from decorators.protect_response import protect_response
 
@@ -63,3 +66,20 @@ async def get_user_by_id(user_id: UUID, user_service: UserServiceDep) -> UserPub
         )
 
     return UserPublic.from_model(user)
+
+
+@router.patch("/change-password")
+async def change_password(
+    request: ChangePassword, auth_user: AuthUserDep, user_service: UserServiceDep, token_service: TokenServiceDep
+) -> OneTimeResponse:
+    if not user_service.verify_password(auth_user, request.current_password):
+        raise UserExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.CURRENT_PASSWORD_INCORRECT,
+            msg="Current password is incorrect",
+            fields={"current_password": "Current password is incorrect"},
+        )
+
+    await user_service.change_password(auth_user, new_password=request.new_password)
+
+    return OneTimeResponse(token=await token_service.set_onetime(auth_user))
