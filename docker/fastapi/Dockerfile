@@ -1,14 +1,14 @@
-FROM python:3.15-slim
+FROM python:3.15-alpine
 
 # Set environment variable to ensure Python output is not buffered
 ENV PYTHONUNBUFFERED=1
 
 # Copy uv binary from the uv image
-COPY --from=docker.io/astral/uv:latest /uv /uvx /bin/
+COPY --from=docker.io/astral/uv:latest /uv /bin/uv
 
 # Install Python package
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project --no-cache
+RUN uv sync --frozen --no-dev --no-install-project --no-cache --no-build
 
 # Copy source code
 WORKDIR /src
