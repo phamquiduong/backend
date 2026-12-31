@@ -32,7 +32,6 @@ jobs:
           images: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
           tags: |
             type=ref,event=tag
-            type=raw,value=latest
 
       - name: Build and Push
         uses: docker/build-push-action@v7
@@ -71,7 +70,6 @@ jobs:
           images: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
           tags: |
             type=ref,event=tag
-            type=raw,value=latest
 
       - name: Build and Push
         uses: docker/build-push-action@v7
