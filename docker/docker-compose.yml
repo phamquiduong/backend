@@ -16,7 +16,7 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       # JWT
       SECRET_KEY: ${SECRET_KEY}
-    command: [ "--reload" ] # Add reload in develop mode
+    command: [ "--host", "0.0.0.0", "--port", "8000", "--reload" ] # Add reload in develop mode
     volumes:
       - ../src:/src
     depends_on:
