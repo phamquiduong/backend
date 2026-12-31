@@ -56,9 +56,8 @@ jobs:
         run: uv sync
 
       - name: Run migrate
-        run: |
-          cd migrations
-          alembic upgrade head
+        working-directory: migration
+        run: alembic upgrade head
 
       - name: Run tests
         run: pytest
