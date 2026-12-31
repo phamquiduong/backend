@@ -57,7 +57,7 @@ jobs:
 
       - name: Run migrate
         working-directory: migration
-        run: alembic upgrade head
+        run: uv run alembic upgrade head
 
       - name: Run tests
-        run: pytest
+        run: uv run pytest
