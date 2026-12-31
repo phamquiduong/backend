@@ -52,13 +52,38 @@ async def login_with_password(
     return token_service.create_auth_response(user)
 
 
-@router.post("/token", include_in_schema=False)
+@router.post("/login/token", include_in_schema=False)
 @protect_response(login_failed_exc)
 async def oauth2_password_login(
     form_data: OAuth2PasswordRequestFormDep, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> OAuth2PasswordResponse:
     user = await auth_user(user_service, username=form_data.username, password=form_data.password)
     return token_service.get_oauth2_response(user)
+
+
+@router.get("/login/{token}")
+async def login_with_token(token: str, token_service: TokenServiceDep, user_service: UserServiceDep) -> AuthResponse:
+    sub = await token_service.get_onetime(token)
+
+    if not sub:
+        raise AuthExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.ONETIME_INVALID,
+            msg="Invalid token",
+            fields={"token": "Invalid token"},
+        )
+
+    user = await user_service.get_by_id(sub)
+
+    if not user:
+        raise AuthExc(
+            status=status.HTTP_404_NOT_FOUND,
+            code=ErrorCode.USER_ID_NOT_FOUND,
+            msg="User not found",
+            fields={"token": "User id not found"},
+        )
+
+    return token_service.create_auth_response(user)
 
 
 @router.post("/refresh")

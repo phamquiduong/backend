@@ -21,5 +21,5 @@ class OAuth2PasswordResponse(BaseModel):
 
 OAuth2PasswordRequestFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login/token")
 Oauth2SchemeDep = Annotated[str, Depends(oauth2_scheme)]

@@ -69,7 +69,7 @@ class TokenService:
     # Onetime login token
     @staticmethod
     def onetime_key(token_hash: str) -> str:
-        return f"auth:grants:{token_hash}"
+        return f"login_token:{token_hash}"
 
     async def set_onetime(self, user: User) -> str:
         token_hash = secrets.token_urlsafe(32)
@@ -77,5 +77,8 @@ class TokenService:
         return token_hash
 
     async def get_onetime(self, token_hash: str) -> uuid.UUID | None:
-        value = self.redis.get(self.onetime_key(token_hash))
-        return uuid.UUID(bytes=value) if isinstance(value, bytes) else None
+        value = await self.redis.get(self.onetime_key(token_hash))
+
+        if isinstance(value, bytes):
+            await self.redis.delete(self.onetime_key(token_hash))
+            return uuid.UUID(bytes=value)
