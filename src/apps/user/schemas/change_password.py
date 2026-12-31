@@ -1,4 +1,5 @@
 from pydantic import BaseModel, model_validator
+from pydantic_core import PydanticCustomError
 
 
 class ChangePassword(BaseModel):
@@ -8,6 +9,6 @@ class ChangePassword(BaseModel):
     @model_validator(mode="after")
     def _validate_password(self):
         if self.current_password == self.new_password:
-            raise ValueError("New password must be different from current password")
+            raise PydanticCustomError("password_unchanged", "New password must be different from current password")
 
         return self

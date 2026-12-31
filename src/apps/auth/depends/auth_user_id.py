@@ -29,6 +29,7 @@ async def _get_auth_user_id(access_token: Oauth2SchemeDep, token_service: TokenS
 
     if access_payload.type != TokenType.ACCESS:
         raise _AccessExc(msg="Required access token")
+
     return access_payload.sub
 
 
