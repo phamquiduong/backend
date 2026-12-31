@@ -4,13 +4,14 @@ from datetime import timedelta
 from sqlalchemy import URL
 
 # Database
-DB_HOST = os.environ["DB_HOST"]
-DB_PORT = int(os.environ["DB_PORT"])
-DB_USER = os.environ["DB_USER"]
-DB_PASS = os.environ["DB_PASS"]
-DB_NAME = os.environ["DB_NAME"]
+_DB_DRIVER = "postgresql+psycopg"
+_DB_HOST = os.environ["DB_HOST"]
+_DB_PORT = int(os.environ["DB_PORT"])
+_DB_USER = os.environ["DB_USER"]
+_DB_PASS = os.environ["DB_PASS"]
+_DB_NAME = os.environ["DB_NAME"]
 DB_URL = URL.create(
-    drivername="postgresql+psycopg", username=DB_USER, password=DB_PASS, host=DB_HOST, port=DB_PORT, database=DB_NAME
+    drivername=_DB_DRIVER, username=_DB_USER, password=_DB_PASS, host=_DB_HOST, port=_DB_PORT, database=_DB_NAME
 )
 
 # Redis

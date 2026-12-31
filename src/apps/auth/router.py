@@ -1,25 +1,30 @@
+import jwt
+import pydantic
 from fastapi import APIRouter, status
 
+from apps.auth.consts.token_type import TokenType
 from apps.auth.depends.token_service import TokenServiceDep
-from apps.auth.error import AuthExc, ErrorCode
 from apps.auth.helpers.auth import auth_user
-from apps.auth.helpers.refresh import get_refresh_payload
 from apps.auth.schemas.auth import AuthResponse, OAuth2PasswordRequestFormDep, OAuth2PasswordResponse
 from apps.auth.schemas.login_with_password import LoginWithPassword
 from apps.auth.schemas.logout import Logout
 from apps.auth.schemas.renew_token import RenewToken
 from apps.user.depends import UserServiceDep
 from decorators.protect_response import protect_response
+from errors.api_exc import APIExc
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-login_failed_exc = AuthExc(
-    status=status.HTTP_400_BAD_REQUEST, code=ErrorCode.LOGIN_FAILED, msg="Incorrect username or password"
-)
+_LOGIN_FAILED_EXC = APIExc(status=status.HTTP_400_BAD_REQUEST, msg="Incorrect username or password")
+
+
+class _RefreshExc(APIExc):
+    def __init__(self, msg: str) -> None:
+        super().__init__(status=status.HTTP_422_UNPROCESSABLE_CONTENT, msg=msg, fields={"refresh_token": msg})
 
 
 @router.post("/login")
-@protect_response(login_failed_exc)
+@protect_response(_LOGIN_FAILED_EXC)
 async def login_with_password(
     request: LoginWithPassword, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> AuthResponse:
@@ -28,7 +33,7 @@ async def login_with_password(
 
 
 @router.post("/login/token", include_in_schema=False)
-@protect_response(login_failed_exc)
+@protect_response(_LOGIN_FAILED_EXC)
 async def oauth2_password_login(
     form_data: OAuth2PasswordRequestFormDep, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> OAuth2PasswordResponse:
@@ -41,22 +46,14 @@ async def login_with_token(token: str, token_service: TokenServiceDep, user_serv
     sub = await token_service.get_onetime(token)
 
     if not sub:
-        raise AuthExc(
-            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            code=ErrorCode.ONETIME_INVALID,
-            msg="Invalid token",
-            fields={"token": "Invalid token"},
+        raise APIExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT, msg="Invalid token", fields={"token": "Invalid token"}
         )
 
     user = await user_service.get_by_id(sub)
 
     if not user:
-        raise AuthExc(
-            status=status.HTTP_404_NOT_FOUND,
-            code=ErrorCode.USER_ID_NOT_FOUND,
-            msg="User not found",
-            fields={"token": "User id not found"},
-        )
+        raise APIExc(status=status.HTTP_404_NOT_FOUND, msg="User not found", fields={"token": "User id not found"})
 
     return token_service.create_auth_response(user)
 
@@ -65,25 +62,28 @@ async def login_with_token(token: str, token_service: TokenServiceDep, user_serv
 async def renew_token(
     request: RenewToken, token_service: TokenServiceDep, user_service: UserServiceDep
 ) -> AuthResponse:
-    refresh_payload = await get_refresh_payload(token_service, token=request.refresh_token)
+    try:
+        refresh_payload = token_service.decode_refresh_token(request.refresh_token)
+    except jwt.ExpiredSignatureError:
+        raise _RefreshExc(msg="Token has expired")
+    except jwt.InvalidSignatureError:
+        raise _RefreshExc(msg="Invalid token signature")
+    except jwt.InvalidTokenError, pydantic.ValidationError:
+        raise _RefreshExc(msg="Invalid token")
+
+    if refresh_payload.type != TokenType.REFRESH:
+        raise _RefreshExc(msg="Required refresh token")
+
+    if await token_service.is_revoked(refresh_payload.jti):
+        raise _RefreshExc(msg="Token was revoked")
 
     user = await user_service.get_by_id(refresh_payload.sub)
 
     if not user:
-        raise AuthExc(
-            status=status.HTTP_404_NOT_FOUND,
-            code=ErrorCode.USER_ID_NOT_FOUND,
-            msg="User not found",
-            fields={"refresh_token": "User id not found"},
-        )
+        raise _RefreshExc(msg="User not found")
 
     if user.version != refresh_payload.version:
-        raise AuthExc(
-            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            code=ErrorCode.REFRESH_VERSION_MISMATCH,
-            msg="Token version mismatch",
-            fields={"refresh_token": "Token version mismatch"},
-        )
+        raise _RefreshExc("Token version mismatch")
 
     await token_service.revoke(jti=refresh_payload.jti, exp=refresh_payload.exp)
 
@@ -92,5 +92,12 @@ async def renew_token(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(request: Logout, token_service: TokenServiceDep) -> None:
-    refresh_payload = await get_refresh_payload(token_service, token=request.refresh_token)
+    try:
+        refresh_payload = token_service.decode_refresh_token(request.refresh_token)
+    except jwt.InvalidTokenError, pydantic.ValidationError:
+        raise _RefreshExc(msg="Invalid token")
+
+    if refresh_payload.type != TokenType.REFRESH:
+        raise _RefreshExc(msg="Required refresh token")
+
     await token_service.revoke(jti=refresh_payload.jti, exp=refresh_payload.exp)

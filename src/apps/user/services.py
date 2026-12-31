@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from apps.user.schemas.list import GetListUser
+from apps.user.schemas.list import _GetListUser
 from models.user import User
 from services.password import PasswordService
 
@@ -32,7 +32,7 @@ class UserService:
         result = await self.session.exec(select(User).where(User.username == username))
         return result.first()
 
-    async def get_list(self, get_list: GetListUser) -> list[User]:
+    async def get_list(self, get_list: _GetListUser) -> list[User]:
         stmt = get_list.apply_stmt(User)
         result = await self.session.exec(stmt)
         return list(result)

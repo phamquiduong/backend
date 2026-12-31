@@ -1,10 +1,12 @@
 import math
 from typing import ClassVar, TypeVar
 
-from fastapi import HTTPException, status
+from fastapi import status
 from pydantic import BaseModel, Field, computed_field
 from sqlmodel import SQLModel, select
 from sqlmodel.sql.expression import SelectOfScalar
+
+from errors.api_exc import APIExc
 
 T = TypeVar("T", bound=BaseModel)
 TModel = TypeVar("TModel", bound=SQLModel)
@@ -73,9 +75,7 @@ class GetListRequest(BaseModel):
             try:
                 field = getattr(model, _query[0])
             except AttributeError:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Query field not allowed: {query}"
-                )
+                raise APIExc(status=status.HTTP_422_UNPROCESSABLE_CONTENT, msg=f"Query field not allowed: {query}")
 
             # Default operator is equal
             operator = _query[1] if len(_query) > 1 else "eq"
@@ -98,9 +98,7 @@ class GetListRequest(BaseModel):
                 case "nin":
                     stmt = stmt.where(field.not_in(value))
                 case _:
-                    raise HTTPException(
-                        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Operator not allowed: {query}"
-                    )
+                    raise APIExc(status=status.HTTP_422_UNPROCESSABLE_CONTENT, msg=f"Operator not allowed: {query}")
 
         return stmt
 
@@ -115,10 +113,7 @@ class GetListRequest(BaseModel):
         try:
             field = getattr(model, _sort_value[0])
         except AttributeError:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=f"Sort field not allowed: {sort_value}",
-            )
+            raise APIExc(status=status.HTTP_422_UNPROCESSABLE_CONTENT, msg=f"Sort field not allowed: {sort_value}")
 
         # Default direction is asc
         direction = _sort_value[1] if len(_sort_value) > 1 else "asc"
@@ -129,9 +124,8 @@ class GetListRequest(BaseModel):
             case "desc":
                 stmt = stmt.order_by(field.desc())
             case _:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail=f"Sort direction not allowed: {sort_value}",
+                raise APIExc(
+                    status=status.HTTP_422_UNPROCESSABLE_CONTENT, msg=f"Sort direction not allowed: {sort_value}"
                 )
 
         return stmt

@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from errors.api_exc import APIException
+from errors.api_exc import APIExc
 from schemas.error import ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -15,8 +15,8 @@ def handle_error(app: FastAPI) -> None:
     async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
         return ErrorResponse.from_request_validation_error(exc).to_json_response()
 
-    @app.exception_handler(APIException)
-    async def api_exception_handler(request: Request, exc: APIException) -> JSONResponse:
+    @app.exception_handler(APIExc)
+    async def api_exception_handler(request: Request, exc: APIExc) -> JSONResponse:
         return ErrorResponse.from_api_exception(exc).to_json_response()
 
     @app.exception_handler(HTTPException)

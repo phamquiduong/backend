@@ -5,12 +5,12 @@ from pydantic import Field
 from pydantic.functional_validators import AfterValidator
 from pydantic_core import PydanticCustomError
 
-PASSWORD_REGEX = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$"
+_PASSWORD_REGEX = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$"
 
 
-def validate_password(v: str) -> str:
-    if not re.fullmatch(PASSWORD_REGEX, v):
-        raise PydanticCustomError("not_match_regex", "Password does not match the regex.", {"regex": PASSWORD_REGEX})
+def _validate_password(v: str) -> str:
+    if not re.fullmatch(_PASSWORD_REGEX, v):
+        raise PydanticCustomError("not_match_regex", "Password does not match the regex.", {"regex": _PASSWORD_REGEX})
     return v
 
 
@@ -27,5 +27,5 @@ PasswordField = Annotated[
             "writeOnly": True,
         },
     ),
-    AfterValidator(validate_password),
+    AfterValidator(_validate_password),
 ]

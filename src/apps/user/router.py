@@ -6,28 +6,27 @@ from sqlalchemy.exc import IntegrityError
 from apps.auth.depends.auth_user import AuthUserDep
 from apps.auth.depends.token_service import TokenServiceDep
 from apps.user.depends import UserServiceDep
-from apps.user.error import ErrorCode, UserExc
 from apps.user.schemas.change_password import ChangePassword
 from apps.user.schemas.create import UserRegisterWithPassword
 from apps.user.schemas.list import GetListUserDep, ListUserResponse
 from apps.user.schemas.onetime import OneTimeResponse
 from apps.user.schemas.public import UserPublic
 from decorators.protect_response import protect_response
+from errors.api_exc import APIExc
 
 router = APIRouter(prefix="/users", tags=["User"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-@protect_response(UserExc(status=status.HTTP_400_BAD_REQUEST, code=ErrorCode.REGISTER_FAILED, msg="Register failed"))
+@protect_response(APIExc(status=status.HTTP_400_BAD_REQUEST, msg="Register failed"))
 async def register_user_with_password(request: UserRegisterWithPassword, user_service: UserServiceDep) -> UserPublic:
     try:
         user = await user_service.create_with_password(username=request.username, password=request.password)
     except IntegrityError as exc:
         # Handle username unique constraint
         if exc.orig.diag.constraint_name == "users_username_key":  # type:ignore
-            raise UserExc(
+            raise APIExc(
                 status=status.HTTP_409_CONFLICT,
-                code=ErrorCode.REGISTER_CONFLICT_USERNAME,
                 msg="User already exist",
                 fields={"username": "Username already exist"},
             )
@@ -58,9 +57,8 @@ async def get_user_by_id(user_id: UUID, user_service: UserServiceDep) -> UserPub
     user = await user_service.get_by_id(user_id)
 
     if user is None:
-        raise UserExc(
+        raise APIExc(
             status=status.HTTP_404_NOT_FOUND,
-            code=ErrorCode.USER_ID_NOT_FOUND,
             msg="User not found",
             fields={"user_id": "User ID not found"},
         )
@@ -73,9 +71,8 @@ async def change_password(
     request: ChangePassword, auth_user: AuthUserDep, user_service: UserServiceDep, token_service: TokenServiceDep
 ) -> OneTimeResponse:
     if not user_service.verify_password(auth_user, request.current_password):
-        raise UserExc(
+        raise APIExc(
             status=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            code=ErrorCode.CURRENT_PASSWORD_INCORRECT,
             msg="Current password is incorrect",
             fields={"current_password": "Current password is incorrect"},
         )

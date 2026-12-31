@@ -7,7 +7,7 @@ import jwt
 
 
 class JWTService:
-    class Encoder(json.JSONEncoder):
+    class _Encoder(json.JSONEncoder):
         def default(self, obj):
             if isinstance(obj, UUID):
                 return str(obj)
@@ -22,7 +22,7 @@ class JWTService:
         self.algorithm = algorithm
 
     def generate(self, payload: dict[str, Any]) -> str:
-        return jwt.encode(payload=payload, key=self.secret_key, algorithm=self.algorithm, json_encoder=self.Encoder)
+        return jwt.encode(payload=payload, key=self.secret_key, algorithm=self.algorithm, json_encoder=self._Encoder)
 
     def decode(self, token: str) -> dict[str, Any]:
         return jwt.decode(jwt=token, key=self.secret_key, algorithms=[self.algorithm])

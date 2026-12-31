@@ -7,8 +7,8 @@ from dependencies.jwt_service import JWTServiceDep
 from dependencies.redis import RedisDep
 
 
-async def get_token_service(jwt_service: JWTServiceDep, redis: RedisDep) -> TokenService:
+async def _get_token_service(jwt_service: JWTServiceDep, redis: RedisDep) -> TokenService:
     return TokenService(jwt_service, redis)
 
 
-TokenServiceDep = Annotated[TokenService, Depends(get_token_service, scope="lifespan")]
+TokenServiceDep = Annotated[TokenService, Depends(_get_token_service, scope="lifespan")]

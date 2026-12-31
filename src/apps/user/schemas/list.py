@@ -6,7 +6,7 @@ from apps.user.schemas.public import UserPublic
 from schemas.get_list import GetListRequest, GetListResponse
 
 
-class GetListUser(GetListRequest):
+class _GetListUser(GetListRequest):
     _SortField = Literal[
         "username",
         "username__desc",
@@ -23,7 +23,7 @@ class GetListUser(GetListRequest):
     is_active: bool | None = None
 
 
-GetListUserDep = Annotated[GetListUser, Depends()]
+GetListUserDep = Annotated[_GetListUser, Depends()]
 
 
 class ListUserResponse(GetListResponse[UserPublic]):

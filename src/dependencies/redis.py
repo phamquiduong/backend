@@ -7,9 +7,9 @@ from redis.asyncio import Redis
 from config import REDIS_URL
 
 
-async def get_redis() -> AsyncGenerator[Redis]:
+async def _get_redis() -> AsyncGenerator[Redis]:
     async with Redis.from_url(REDIS_URL) as redis:
         yield redis
 
 
-RedisDep = Annotated[Redis, Depends(get_redis, scope="lifespan")]
+RedisDep = Annotated[Redis, Depends(_get_redis, scope="lifespan")]

@@ -5,16 +5,16 @@ from pydantic import Field
 from pydantic.functional_validators import AfterValidator, BeforeValidator
 from pydantic_core import PydanticCustomError
 
-USERNAME_REGEX = r"^[a-z0-9_-]+$"
+_USERNAME_REGEX = r"^[a-z0-9_-]+$"
 
 
-def normalize_username(v: str) -> str:
+def _normalize_username(v: str) -> str:
     return v.lower()
 
 
-def validate_username(v: str) -> str:
-    if not re.fullmatch(USERNAME_REGEX, v):
-        raise PydanticCustomError("not_match_regex", "Username does not match the regex.", {"regex": USERNAME_REGEX})
+def _validate_username(v: str) -> str:
+    if not re.fullmatch(_USERNAME_REGEX, v):
+        raise PydanticCustomError("not_match_regex", "Username does not match the regex.", {"regex": _USERNAME_REGEX})
     return v
 
 
@@ -27,6 +27,6 @@ UsernameField = Annotated[
         max_length=255,
         examples=["user_example"],
     ),
-    BeforeValidator(normalize_username),
-    AfterValidator(validate_username),
+    BeforeValidator(_normalize_username),
+    AfterValidator(_validate_username),
 ]
