@@ -7,6 +7,7 @@ from apps.auth.depends.token_service import TokenServiceDep
 from apps.auth.error import AuthExc, ErrorCode
 from apps.auth.schemas.auth import AuthResponse, OAuth2PasswordRequestFormDep, OAuth2PasswordResponse
 from apps.auth.schemas.login_with_password import LoginWithPassword
+from apps.auth.schemas.logout import Logout
 from apps.auth.schemas.renew_token import RenewToken
 from apps.user.depends import UserServiceDep
 from apps.user.services import UserService
@@ -61,7 +62,9 @@ async def oauth2_password_login(
 
 
 @router.post("/refresh")
-async def renew_token(request: RenewToken, token_service: TokenServiceDep, user_service: UserServiceDep):
+async def renew_token(
+    request: RenewToken, token_service: TokenServiceDep, user_service: UserServiceDep
+) -> AuthResponse:
     try:
         refresh_payload = token_service.decode_refresh_token(request.refresh_token)
     except jwt.ExpiredSignatureError:
@@ -115,3 +118,26 @@ async def renew_token(request: RenewToken, token_service: TokenServiceDep, user_
     await token_service.revoke(jti=refresh_payload.jti, exp=refresh_payload.exp)
 
     return token_service.create_auth_response(user)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(request: Logout, token_service: TokenServiceDep) -> None:
+    try:
+        refresh_payload = token_service.decode_refresh_token(request.refresh_token)
+    except jwt.InvalidTokenError, pydantic.ValidationError:
+        raise AuthExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.REFRESH_INVALID,
+            msg="Invalid token",
+            fields={"refresh_token": "Invalid token"},
+        )
+
+    if refresh_payload.type != TokenType.REFRESH:
+        raise AuthExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.REFRESH_TYPE_REQUIRED,
+            msg="Required refresh token",
+            fields={"refresh_token": "Invalid token"},
+        )
+
+    await token_service.revoke(jti=refresh_payload.jti, exp=refresh_payload.exp)
