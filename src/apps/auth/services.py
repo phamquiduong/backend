@@ -1,3 +1,8 @@
+import uuid
+from datetime import datetime
+
+from redis.asyncio import Redis
+
 from apps.auth.schemas.access_token import AccessTokenPayload
 from apps.auth.schemas.auth import AuthResponse, OAuth2PasswordResponse
 from apps.auth.schemas.refresh_token import RefreshTokenPayload
@@ -6,8 +11,9 @@ from services.jwt_token import JWTService
 
 
 class TokenService:
-    def __init__(self, jwt_service: JWTService) -> None:
+    def __init__(self, jwt_service: JWTService, redis: Redis) -> None:
         self.token_service = jwt_service
+        self.redis = redis
 
     # Access token
     def create_access_payload(self, user: User) -> AccessTokenPayload:
@@ -46,3 +52,15 @@ class TokenService:
     def get_oauth2_response(self, user: User) -> OAuth2PasswordResponse:
         access_payload = self.create_access_payload(user)
         return OAuth2PasswordResponse(access_token=self.create_access_token(access_payload))
+
+    # Revoke
+    @staticmethod
+    def revoke_key(jti: uuid.UUID) -> str:
+        return f"blacklist:{jti}"
+
+    async def revoke(self, jti: uuid.UUID, exp: datetime) -> None:
+        await self.redis.set(self.revoke_key(jti), b"1", exat=exp)
+
+    async def is_revoked(self, jti: uuid.UUID) -> bool:
+        value = await self.redis.get(self.revoke_key(jti))
+        return value is not None

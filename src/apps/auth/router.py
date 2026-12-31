@@ -66,21 +66,21 @@ async def renew_token(request: RenewToken, token_service: TokenServiceDep, user_
         refresh_payload = token_service.decode_refresh_token(request.refresh_token)
     except jwt.ExpiredSignatureError:
         raise AuthExc(
-            status=status.HTTP_401_UNAUTHORIZED,
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
             code=ErrorCode.REFRESH_TOKEN_EXPIRED,
             msg="Token has expired",
             fields={"refresh_token": "Token has expired"},
         )
     except jwt.InvalidSignatureError:
         raise AuthExc(
-            status=status.HTTP_401_UNAUTHORIZED,
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
             code=ErrorCode.REFRESH_SIGNAL_INVALID,
             msg="Invalid token signature",
             fields={"refresh_token": "Invalid token signature"},
         )
     except jwt.InvalidTokenError, pydantic.ValidationError:
         raise AuthExc(
-            status=status.HTTP_401_UNAUTHORIZED,
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
             code=ErrorCode.REFRESH_INVALID,
             msg="Invalid token",
             fields={"refresh_token": "Invalid token"},
@@ -88,10 +88,18 @@ async def renew_token(request: RenewToken, token_service: TokenServiceDep, user_
 
     if refresh_payload.type != TokenType.REFRESH:
         raise AuthExc(
-            status=status.HTTP_401_UNAUTHORIZED,
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
             code=ErrorCode.REFRESH_TYPE_REQUIRED,
             msg="Required refresh token",
             fields={"refresh_token": "Invalid token"},
+        )
+
+    if await token_service.is_revoked(refresh_payload.jti):
+        raise AuthExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.REFRESH_REVOKED,
+            msg="Token was revoked",
+            fields={"refresh_token": "Token was revoked"},
         )
 
     user = await user_service.get_by_id(refresh_payload.sub)
@@ -103,5 +111,7 @@ async def renew_token(request: RenewToken, token_service: TokenServiceDep, user_
             msg="User not found",
             fields={"refresh_token": "User id not found"},
         )
+
+    await token_service.revoke(jti=refresh_payload.jti, exp=refresh_payload.exp)
 
     return token_service.create_auth_response(user)
