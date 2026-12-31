@@ -115,6 +115,14 @@ async def renew_token(
             fields={"refresh_token": "User id not found"},
         )
 
+    if user.version != refresh_payload.version:
+        raise AuthExc(
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code=ErrorCode.REFRESH_VERSION_MISMATCH,
+            msg="Token version mismatch",
+            fields={"refresh_token": "Token version mismatch"},
+        )
+
     await token_service.revoke(jti=refresh_payload.jti, exp=refresh_payload.exp)
 
     return token_service.create_auth_response(user)

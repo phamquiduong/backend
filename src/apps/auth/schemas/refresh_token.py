@@ -10,6 +10,7 @@ from models.user import User
 
 class RefreshTokenPayload(BaseModel):
     sub: uuid.UUID
+    version: uuid.UUID
 
     jti: uuid.UUID = Field(default_factory=uuid.uuid4)
 
@@ -20,4 +21,4 @@ class RefreshTokenPayload(BaseModel):
 
     @classmethod
     def from_user(cls, user: User):
-        return cls(sub=user.id)
+        return cls(sub=user.id, version=user.version)
